@@ -1,0 +1,55 @@
+﻿@model Cinema.Models.Session
+
+@{
+    ViewData["Title"] = "Create Session";
+}
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5">
+            <div class="card shadow border-0">
+                <div class="card-header bg-success text-white text-center">
+                    <h4 class="mb-0">📅 Add New Session</h4>
+                </div>
+                <div class="card-body p-4">
+                    <form asp-action="Create">
+                        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+                        <div class="form-group mb-3">
+                            <label asp-for="MovieId" class="form-label fw-bold text-muted small">Select Movie</label>
+                            <select asp-for="MovieId" class="form-select form-select-lg" asp-items="ViewBag.MovieId"></select>
+                            <span asp-validation-for="MovieId" class="text-danger"></span>
+                        </div>
+
+                        <div class="form-floating mb-3">
+                            <input asp-for="StartTime" class="form-control" type="datetime-local"
+                                   value="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")" placeholder="Date" />
+                            <label asp-for="StartTime">Start Date & Time</label>
+                            <span asp-validation-for="StartTime" class="text-danger"></span>
+                        </div>
+
+                        <div class="form-group mb-3">
+                            <label asp-for="Price" class="form-label fw-bold text-muted small">Ticket Price (UAH)</label>
+                            <div class="input-group">
+                                <span class="input-group-text">₴</span>
+                                <input asp-for="Price" class="form-control" type="number" min="0" placeholder="0.00" />
+                            </div>
+                            <span asp-validation-for="Price" class="text-danger"></span>
+                        </div>
+
+                        <div class="form-floating mb-4">
+                            <input asp-for="Capacity" class="form-control" placeholder="Capacity" value="50" min="1" />
+                            <label asp-for="Capacity">Total Seats (Capacity)</label>
+                            <span asp-validation-for="Capacity" class="text-danger"></span>
+                        </div>
+
+                        <div class="d-grid gap-2 mt-4">
+                            <button type="submit" class="btn btn-success btn-lg">Create Session</button>
+                            <a asp-action="Index" class="btn btn-light">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

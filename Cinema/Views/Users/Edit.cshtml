@@ -1,0 +1,77 @@
+﻿@using Microsoft.AspNetCore.Identity
+@model Cinema.ViewModels.ChangeRoleViewModel
+
+@{
+    ViewData["Title"] = "Change Role";
+}
+
+<div class="container mt-5 mb-5">
+    <div class="card shadow border-0" style="max-width: 500px; margin: 0 auto;">
+
+        <div class="card-header bg-dark text-white text-center py-3">
+            <h4 class="mb-0 fw-bold">
+                <i class="bi bi-shield-lock me-2"></i>Access Management
+            </h4>
+        </div>
+
+        <div class="card-body p-4 p-md-5">
+
+            <div class="text-center mb-4">
+                <div class="bg-light rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 70px; height: 70px;">
+                    <i class="bi bi-person-gear fs-1 text-secondary"></i>
+                </div>
+                <h5 class="card-title fw-bold text-dark">@Model.UserEmail</h5>
+                <p class="text-muted small">Select a new access level for this user</p>
+            </div>
+
+            <form asp-action="Edit" method="post">
+                <input type="hidden" name="userId" value="@Model.UserId" />
+
+                <div class="form-group mb-5">
+                    <label class="fw-bold mb-2 text-uppercase text-muted small">Access Level</label>
+
+                    <select name="newRole" class="form-select form-select-lg shadow-sm border-primary" style="cursor: pointer;">
+
+                        @if (Model.UserRole == "user" || Model.UserRole == null)
+                        {
+                            <option value="user" selected>👤 Regular User</option>
+                        }
+                        else
+                        {
+                            <option value="user">👤 Regular User</option>
+                        }
+
+                        @foreach (IdentityRole role in Model.AllRoles)
+                        {
+                            if (Model.UserRole == role.Name)
+                            {
+                                <option value="@role.Name" selected>🛡️ @role.Name</option>
+                            }
+                            else
+                            {
+                                <option value="@role.Name">🛡️ @role.Name</option>
+                            }
+                        }
+                    </select>
+
+                    <div class="form-text text-muted mt-3 d-flex align-items-start gap-2">
+                        <i class="bi bi-info-circle-fill text-primary mt-1"></i>
+                        <span>
+                            <strong>Note:</strong> A user can only have one role at a time.
+                            The 'Owner' role cannot be assigned manually.
+                        </span>
+                    </div>
+                </div>
+
+                <div class="d-grid gap-3">
+                    <button type="submit" class="btn btn-primary btn-lg fw-bold shadow-sm">
+                        <i class="bi bi-check-lg me-2"></i>Save Changes
+                    </button>
+                    <a asp-action="Index" class="btn btn-outline-secondary btn-lg">
+                        Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,139 @@
+﻿@using Microsoft.AspNetCore.Identity
+@inject UserManager<ApplicationUser> UserManager
+@model IEnumerable<Cinema.Models.ApplicationUser>
+
+@{
+    ViewData["Title"] = "Manage Users";
+    int currentPage = ViewBag.CurrentPage;
+    int totalPages = ViewBag.TotalPages;
+}
+
+<div class="container mt-4">
+    <h2 class="fw-bold mb-4">👥 Manage Users</h2>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th class="ps-4">Email</th>
+                            <th>Name</th>
+                            <th>Role</th>
+                            <th class="text-end pe-4">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var user in Model)
+                        {
+                            // Отримуємо роль
+                            var roles = await UserManager.GetRolesAsync(user);
+                            var currentRole = roles.FirstOrDefault() ?? "User";
+
+                            <tr>
+                                <td class="ps-4 fw-bold">@user.Email</td>
+                                <td>@user.Name @user.Surname</td>
+                                <td>
+                                    @if (currentRole == "Owner")
+                                    {
+                                        <span class="badge bg-danger">Owner</span>
+                                    }
+                                    else if (currentRole == "Admin")
+                                    {
+                                        <span class="badge bg-warning text-dark">Admin</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary">User</span>
+                                    }
+                                </td>
+                                <td class="text-end pe-4">
+                                    @if (user.UserName != User.Identity.Name)
+                                    {
+                                        <a class="btn btn-sm btn-outline-primary" asp-action="Edit" asp-route-userId="@user.Id">
+                                            <i class="bi bi-gear-fill"></i> Edit Role
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small fst-italic">It's you</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        @if (totalPages > 1)
+        {
+            <div class="card-footer bg-white border-top py-3">
+                <nav aria-label="Users pagination">
+                    <ul class="pagination justify-content-center align-items-center gap-2 m-0">
+
+                        <li class="page-item @(currentPage == 1 ? "disabled" : "")">
+                            <a class="page-link border-0 shadow-sm rounded-circle d-flex align-items-center justify-content-center fw-bold text-dark"
+                               asp-action="Index"
+                               asp-route-page="@(currentPage - 1)"
+                               style="width: 40px; height: 40px; text-decoration: none; font-size: 18px;">
+                                &#10094;
+                            </a>
+                        </li>
+
+                        @for (int i = 1; i <= totalPages; i++)
+                        {
+                            <li class="page-item @(i == currentPage ? "active" : "")">
+                                <a class="page-link border-0 shadow-sm rounded-circle d-flex align-items-center justify-content-center fw-bold"
+                                   asp-action="Index"
+                                   asp-route-page="@i"
+                                   style="width: 40px; height: 40px; text-decoration: none;">
+                                    @i
+                                </a>
+                            </li>
+                        }
+
+                        <li class="page-item @(currentPage == totalPages ? "disabled" : "")">
+                            <a class="page-link border-0 shadow-sm rounded-circle d-flex align-items-center justify-content-center fw-bold text-dark"
+                               asp-action="Index"
+                               asp-route-page="@(currentPage + 1)"
+                               style="width: 40px; height: 40px; text-decoration: none; font-size: 18px;">
+                                &#10095;
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        }
+    </div>
+</div>
+
+<style>
+    /* Стилі пагінації */
+    .pagination .page-link {
+        color: #333;
+        transition: all 0.2s ease;
+    }
+
+    .pagination .page-item.active .page-link {
+        background-color: #0d6efd;
+        color: white;
+        box-shadow: 0 4px 10px rgba(13, 110, 253, 0.3) !important;
+    }
+
+    .pagination .page-link:hover {
+        background-color: #e9ecef;
+        color: #0d6efd;
+        transform: translateY(-2px);
+    }
+
+    .pagination .page-item.disabled .page-link {
+        background-color: #f8f9fa;
+        color: #dee2e6;
+        pointer-events: none;
+    }
+
+    .table > :not(caption) > * > * {
+        padding: 1rem 0.5rem;
+    }
+</style>

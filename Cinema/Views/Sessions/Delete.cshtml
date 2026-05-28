@@ -1,0 +1,42 @@
+﻿@model Cinema.Models.Session
+
+@{
+    ViewData["Title"] = "Delete Session";
+}
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card border-danger shadow">
+                <div class="card-header bg-danger text-white">
+                    <h4 class="mb-0"><i class="bi bi-calendar-x"></i> Delete Session</h4>
+                </div>
+                <div class="card-body">
+
+                    <div asp-validation-summary="ModelOnly" class="alert alert-warning"></div>
+
+                    <h5 class="text-center mb-4">Are you sure you want to remove this showtime?</h5>
+
+                    <dl class="row mb-4 bg-light p-3 rounded">
+                        <dt class="col-sm-4 text-end">Movie:</dt>
+                        <dd class="col-sm-8 fw-bold">@Model.Movie.Title</dd>
+
+                        <dt class="col-sm-4 text-end">Date & Time:</dt>
+                        <dd class="col-sm-8">@Model.StartTime.ToString("dd MMMM yyyy, HH:mm")</dd>
+
+                        <dt class="col-sm-4 text-end">Price:</dt>
+                        <dd class="col-sm-8">@Model.Price.ToString("0.##") UAH</dd>
+                    </dl>
+
+                    <form asp-action="Delete">
+                        <input type="hidden" asp-for="Id" />
+                        <div class="d-flex justify-content-center gap-3">
+                            <a asp-action="Index" class="btn btn-secondary px-4">Cancel</a>
+                            <button type="submit" class="btn btn-danger px-4">Yes, Delete</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

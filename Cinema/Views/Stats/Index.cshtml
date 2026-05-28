@@ -1,0 +1,125 @@
+﻿@model Cinema.Models.ViewModels.StatsViewModel
+
+@{
+    ViewData["Title"] = "Statistics";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold"><i class="bi bi-graph-up-arrow"></i> Sales Dashboard</h2>
+    </div>
+
+    <div class="card mb-4 shadow-sm border-0">
+        <div class="card-body bg-light">
+            <form asp-action="Index" method="get" class="row g-3 align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label fw-bold small text-muted">From Date</label>
+                    <input type="date" name="from" value="@Model.FromDate.ToString("yyyy-MM-dd")" class="form-control" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fw-bold small text-muted">To Date</label>
+                    <input type="date" name="to" value="@Model.ToDate.ToString("yyyy-MM-dd")" class="form-control" />
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bi bi-funnel"></i> Filter
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card text-white bg-success shadow h-100">
+                <div class="card-body text-center">
+                    <h5 class="card-title opacity-75">Total Revenue</h5>
+                    <p class="display-4 fw-bold mb-0">@Model.TotalRevenue.ToString("N0") ₴</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card text-white bg-info shadow h-100">
+                <div class="card-body text-center">
+                    <h5 class="card-title opacity-75">Tickets Sold</h5>
+                    <p class="display-4 fw-bold mb-0">@Model.TotalTicketsSold</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8 mb-4">
+            <div class="card shadow border-0 h-100">
+                <div class="card-header bg-white fw-bold">Daily Revenue Trend</div>
+                <div class="card-body">
+                    <canvas id="revenueChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4 mb-4">
+            <div class="card shadow border-0 h-100">
+                <div class="card-header bg-white fw-bold">Top 5 Movies</div>
+                <div class="card-body">
+                    <canvas id="moviesChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+    // --- Графік 1: Лінійний (Виручка) ---
+    const ctxRevenue = document.getElementById('revenueChart').getContext('2d');
+    new Chart(ctxRevenue, {
+        type: 'line',
+        data: {
+            // Отримуємо дані з C# через Json.Serialize
+            labels: @Html.Raw(Json.Serialize(Model.DateLabels)),
+            datasets: [{
+                label: 'Revenue (UAH)',
+                data: @Html.Raw(Json.Serialize(Model.DailyRevenue)),
+                borderColor: '#198754', // Зелений колір
+                backgroundColor: 'rgba(25, 135, 84, 0.1)',
+                borderWidth: 2,
+                fill: true,
+                tension: 0.3 // Плавність ліній
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: { beginAtZero: true }
+            }
+        }
+    });
+
+    // --- Графік 2: Пончик (Фільми) ---
+    const ctxMovies = document.getElementById('moviesChart').getContext('2d');
+    new Chart(ctxMovies, {
+        type: 'doughnut',
+        data: {
+            labels: @Html.Raw(Json.Serialize(Model.MovieTitles)),
+            datasets: [{
+                data: @Html.Raw(Json.Serialize(Model.MovieTicketCounts)),
+                backgroundColor: [
+                    '#0d6efd', // Blue
+                    '#6610f2', // Indigo
+                    '#fd7e14', // Orange
+                    '#dc3545', // Red
+                    '#20c997'  // Teal
+                ],
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { position: 'bottom' }
+            }
+        }
+    });
+</script>

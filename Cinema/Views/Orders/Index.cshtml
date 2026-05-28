@@ -1,0 +1,172 @@
+﻿@model IEnumerable<Cinema.Models.Order>
+
+@{
+    ViewData["Title"] = "Order History";
+    int currentPage = ViewBag.CurrentPage;
+    int totalPages = ViewBag.TotalPages;
+    int seatsPerRow = 10;
+}
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+
+            <h2 class="mb-4 fw-bold text-center">📜 Order History</h2>
+
+            @if (!Model.Any())
+            {
+                <div class="text-center py-5">
+                    <i class="bi bi-receipt display-1 text-muted opacity-25"></i>
+                    <p class="mt-3 fs-5 text-muted">You haven't placed any orders yet.</p>
+                    <a asp-controller="Home" asp-action="Index" class="btn btn-primary mt-2">Find a Movie</a>
+                </div>
+            }
+            else
+            {
+                <div class="d-flex flex-column gap-3 mb-5">
+                    @foreach (var order in Model)
+                    {
+                        // Беремо перший квиток, щоб отримати назву фільму для заголовка замовлення
+                        var firstTicket = order.Tickets.FirstOrDefault();
+                        string movieTitle = firstTicket?.Session.Movie.Title ?? "Unknown Movie";
+                        string sessionDate = firstTicket?.Session.StartTime.ToString("dd MMMM, HH:mm") ?? "N/A";
+
+                        <div class="order-card bg-white shadow-sm rounded-3 overflow-hidden border-0">
+
+                            <div class="order-header p-3 d-flex align-items-center justify-content-between cursor-pointer"
+                                 data-bs-toggle="collapse"
+                                 data-bs-target="#collapse-order-@order.Id"
+                                 aria-expanded="false">
+
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="bg-light rounded-circle d-flex align-items-center justify-content-center text-primary fw-bold"
+                                         style="width: 50px; height: 50px;">
+                                        #@order.Id
+                                    </div>
+                                    <div>
+                                        <h5 class="mb-0 fw-bold text-dark">@movieTitle</h5>
+                                        <div class="text-muted small">
+                                            @sessionDate • <span class="fw-bold text-dark">@order.Tickets.Count tickets</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="text-end">
+                                    <div class="fs-5 fw-bold text-primary">@order.TotalPrice.ToString("0") ₴</div>
+                                    <span class="badge bg-success rounded-pill" style="font-size: 10px;">PAID</span>
+                                </div>
+                            </div>
+
+                            <div id="collapse-order-@order.Id" class="collapse border-top">
+                                <div class="p-3 bg-light">
+                                    <div class="d-flex flex-column gap-2">
+                                        @foreach (var ticket in order.Tickets)
+                                        {
+                                            int rowNum = (int)Math.Ceiling((double)ticket.SeatNumber / seatsPerRow);
+
+                                            <div class="bg-white p-2 rounded border d-flex justify-content-between align-items-center">
+                                                <div class="d-flex align-items-center gap-3">
+                                                    <div class="bg-light border rounded text-center p-1" style="width: 40px;">
+                                                        <i class="bi bi-ticket-perforated-fill text-muted"></i>
+                                                    </div>
+                                                    <div>
+                                                        <div class="fw-bold text-dark">Seat #@ticket.SeatNumber</div>
+                                                        <div class="text-muted small text-uppercase">Row @rowNum</div>
+                                                    </div>
+                                                </div>
+                                                <div class="text-primary fw-bold">
+                                                    @ticket.Session.Price.ToString("0") ₴
+                                                </div>
+                                            </div>
+                                        }
+                                    </div>
+
+                                    <div class="text-end mt-3">
+                                        <small class="text-muted">Ordered on @order.OrderTime.ToString("dd.MM.yyyy HH:mm")</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                @if (totalPages > 1)
+                {
+                    <nav aria-label="Page navigation" class="mb-5">
+                        <ul class="pagination justify-content-center align-items-center gap-2">
+
+                            <li class="page-item @(currentPage == 1 ? "disabled" : "")">
+                                <a class="page-link border-0 shadow-sm rounded-circle d-flex align-items-center justify-content-center fw-bold text-dark"
+                                   asp-action="Index"
+                                   asp-route-page="@(currentPage - 1)"
+                                   style="width: 45px; height: 45px; text-decoration: none; font-size: 18px;">
+                                    &#10094;
+                                </a>
+                            </li>
+
+                            @for (int i = 1; i <= totalPages; i++)
+                            {
+                                <li class="page-item @(i == currentPage ? "active" : "")">
+                                    <a class="page-link border-0 shadow-sm rounded-circle d-flex align-items-center justify-content-center fw-bold"
+                                       asp-action="Index"
+                                       asp-route-page="@i"
+                                       style="width: 45px; height: 45px; text-decoration: none;">
+                                        @i
+                                    </a>
+                                </li>
+                            }
+
+                            <li class="page-item @(currentPage == totalPages ? "disabled" : "")">
+                                <a class="page-link border-0 shadow-sm rounded-circle d-flex align-items-center justify-content-center fw-bold text-dark"
+                                   asp-action="Index"
+                                   asp-route-page="@(currentPage + 1)"
+                                   style="width: 45px; height: 45px; text-decoration: none; font-size: 18px;">
+                                    &#10095;
+                                </a>
+                            </li>
+                        </ul>
+                    </nav>
+                }
+            }
+        </div>
+    </div>
+</div>
+
+<style>
+    .cursor-pointer {
+        cursor: pointer;
+    }
+
+    .order-card {
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+        .order-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.08) !important;
+        }
+
+    /* Стилі пагінації (такі ж як на сторінці квитків) */
+    .pagination .page-link {
+        color: #333;
+        transition: all 0.2s ease;
+    }
+
+    .pagination .page-item.active .page-link {
+        background-color: #0d6efd;
+        color: white;
+        box-shadow: 0 4px 10px rgba(13, 110, 253, 0.3) !important;
+    }
+
+    .pagination .page-link:hover {
+        background-color: #e9ecef;
+        color: #0d6efd;
+        transform: translateY(-2px);
+    }
+
+    .pagination .page-item.disabled .page-link {
+        background-color: #f8f9fa;
+        color: #dee2e6;
+        pointer-events: none;
+    }
+</style>

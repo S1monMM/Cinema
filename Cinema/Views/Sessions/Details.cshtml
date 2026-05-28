@@ -1,0 +1,253 @@
+﻿@model Cinema.Models.Session
+
+@{
+    ViewData["Title"] = "Деталі сеансу";
+
+    // Налаштування залу
+    int seatsPerRow = 10;
+    int totalSeats = 50; // Або Model.Capacity
+    int totalRows = (int)Math.Ceiling((double)totalSeats / seatsPerRow);
+
+    // Статистика
+    int soldCount = Model.Tickets.Count;
+    decimal revenue = Model.Tickets.Sum(t => t.Session.Price);
+    int occupancyRate = (int)((double)soldCount / totalSeats * 100);
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold mb-1">📽️ @Model.Movie.Title</h2>
+            <p class="text-muted mb-0 fs-5">
+                <i class="bi bi-calendar-event me-2"></i>@Model.StartTime.ToString("dd MMMM yyyy")
+                <span class="mx-2">|</span>
+                <i class="bi bi-clock me-2"></i>@Model.StartTime.ToString("HH:mm")
+            </p>
+        </div>
+        <a asp-action="Index" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Назад
+        </a>
+    </div>
+
+    <div class="row g-4 mb-5">
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0 h-100 bg-white">
+                <div class="card-body text-center d-flex flex-column justify-content-center">
+                    <h6 class="text-muted text-uppercase fw-bold small">Продано квитків</h6>
+                    <h2 class="fw-bold text-primary mb-0">@soldCount <span class="fs-5 text-muted fw-normal">/ @totalSeats</span></h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0 h-100 bg-white">
+                <div class="card-body text-center d-flex flex-column justify-content-center">
+                    <h6 class="text-muted text-uppercase fw-bold small">Загальна виручка</h6>
+                    <h2 class="fw-bold text-success mb-0">@revenue.ToString("N0") ₴</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0 h-100 bg-white">
+                <div class="card-body d-flex flex-column justify-content-center">
+                    <h6 class="text-muted text-uppercase fw-bold text-center small mb-2">Заповненість</h6>
+                    <div class="progress" style="height: 20px; border-radius: 10px;">
+                        <div class="progress-bar bg-info" role="progressbar" style="width: @occupancyRate%;" aria-valuenow="@occupancyRate" aria-valuemin="0" aria-valuemax="100">@occupancyRate%</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow border-0 mb-5 bg-white">
+        <div class="card-header bg-dark text-white text-center py-3">
+            <h5 class="mb-0 fw-bold"><i class="bi bi-grid-3x3 me-2"></i>Live Hall View</h5>
+        </div>
+        <div class="card-body bg-light py-5">
+
+            <div class="booking-wrapper mx-auto">
+
+                <div class="screen-container">
+                    <div class="screen">S C R E E N</div>
+                    <div class="screen-glow"></div>
+                </div>
+
+                <div class="hall-layout d-flex flex-column align-items-center gap-3">
+                    @for (int row = 0; row < totalRows; row++)
+                    {
+                        <div class="d-flex align-items-center justify-content-center">
+                            <span class="row-label me-3">Row @(row + 1)</span>
+
+                            <div class="d-flex gap-3">
+                                @for (int col = 1; col <= seatsPerRow; col++)
+                                {
+                                    int seatNum = (row * seatsPerRow) + col;
+                                    if (seatNum > totalSeats) break;
+
+                                    // Шукаємо квиток на це місце
+                                    var ticket = Model.Tickets.FirstOrDefault(t => t.SeatNumber == seatNum);
+                                    bool isTaken = ticket != null;
+
+                                    <div class="seat-wrapper">
+                                        @if (isTaken)
+                                        {
+                                            // ЗАЙНЯТЕ: Червоне, з тултіпом про юзера
+                                            <div class="seat occupied"
+                                                 data-bs-toggle="tooltip"
+                                                 data-bs-html="true"
+                                                 title="<b>Seat #@seatNum</b><br/>User: @ticket.Order.User.Email<br/>Order: #@ticket.OrderId<br/>Price: @ticket.Session.Price ₴">
+                                                @seatNum
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            // ВІЛЬНЕ: Сіре, неклікабельне
+                                            <div class="seat available" title="Seat #@seatNum (Free)">
+                                                @seatNum
+                                            </div>
+                                        }
+                                    </div>
+                                }
+                            </div>
+
+                            <span class="row-label ms-3">Row @(row + 1)</span>
+                        </div>
+                    }
+                </div>
+
+                <div class="d-flex justify-content-center gap-5 mt-5">
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="seat available" style="width: 30px; height: 30px; font-size: 10px;"></div>
+                        <span class="fw-bold text-muted">Free</span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="seat occupied" style="width: 30px; height: 30px; font-size: 10px;"></div>
+                        <span class="fw-bold text-danger">Sold</span>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* --- ВАШІ СТИЛІ (Адаптовані) --- */
+
+    .booking-wrapper {
+        width: 100%;
+        max-width: 900px;
+        overflow-x: auto; /* На випадок малих екранів */
+    }
+
+    /* --- SCREEN --- */
+    .screen-container {
+        perspective: 1000px;
+        margin-bottom: 80px;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 100%;
+    }
+
+    .screen {
+        width: 80%;
+        height: 50px;
+        background: #bdc3c7;
+        transform: rotateX(-30deg) scale(0.95);
+        box-shadow: 0 40px 60px rgba(0,0,0,0.3);
+        border-radius: 12px;
+        color: #7f8c8d;
+        font-weight: bold;
+        letter-spacing: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+    }
+
+    .screen-glow {
+        width: 60%;
+        height: 40px;
+        background: rgba(255,255,255,0.4);
+        filter: blur(40px);
+        transform: translateY(-25px);
+    }
+
+    /* --- SEAT STYLES --- */
+    .seat {
+        width: 50px;
+        height: 50px;
+        color: white;
+        font-weight: bold;
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s;
+        position: relative;
+        border-radius: 10px 10px 4px 4px;
+        box-shadow: 0 4px 0 rgba(0,0,0,0.2);
+        margin-bottom: 4px;
+    }
+
+        /* Підлокітники */
+        .seat::before, .seat::after {
+            content: '';
+            position: absolute;
+            bottom: 2px;
+            width: 6px;
+            height: 20px;
+            background-color: inherit;
+            border-radius: 4px;
+            filter: brightness(0.85);
+        }
+
+        .seat::before {
+            left: -4px;
+        }
+
+        .seat::after {
+            right: -4px;
+        }
+
+        /* ВІЛЬНЕ МІСЦЕ (Сіре) */
+        .seat.available {
+            background-color: #343a40;
+            cursor: default; /* Не клікабельне для адміна */
+            opacity: 0.6; /* Трохи тьмяніше, щоб не плутати з активними */
+        }
+
+        /* ЗАЙНЯТЕ МІСЦЕ (Червоне) */
+        .seat.occupied {
+            background-color: #c0392b;
+            color: #ecf0f1;
+            cursor: help; /* Курсор "?" щоб показати що є інфо */
+            opacity: 1;
+            box-shadow: 0 4px 0 #96281b;
+        }
+
+            .seat.occupied:hover {
+                transform: scale(1.1);
+                z-index: 10;
+            }
+
+    .row-label {
+        font-weight: bold;
+        color: #adb5bd;
+        width: 60px;
+        text-align: center;
+        text-transform: uppercase;
+        font-size: 12px;
+    }
+</style>
+
+<script>
+    // Ініціалізація тултіпів Bootstrap (щоб показувати email)
+    document.addEventListener("DOMContentLoaded", function() {
+        var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
+        var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl)
+        });
+    });
+</script>

@@ -1,0 +1,246 @@
+﻿@model IEnumerable<Cinema.Models.Movie>
+
+@{
+    ViewData["Title"] = "Movies";
+    int currentPage = ViewBag.CurrentPage;
+    int totalPages = ViewBag.TotalPages;
+}
+
+<div class="bg-dark text-white p-5 mb-4 rounded-3 text-center" style="background: linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.7)), url('https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?q=80&w=2070&auto=format&fit=crop') no-repeat center center; background-size: cover;">
+    <h1 class="display-4 fw-bold">Welcome to Cinema</h1>
+    <p class="lead">Find your perfect movie experience</p>
+</div>
+
+<div class="container">
+    <div class="card mb-5 shadow border-0">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0"><i class="bi bi-funnel"></i> Find Sessions</h5>
+        </div>
+        <div class="card-body bg-light">
+            <form asp-controller="Home" asp-action="Index" method="get">
+                <div class="row g-2">
+                    <div class="col-md-3">
+                        <label class="form-label small text-muted fw-bold">Movie Title</label>
+                        <input type="text" name="searchString" value="@ViewData["CurrentFilter"]" class="form-control" placeholder="Search..." />
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small text-muted fw-bold">Genre</label>
+                        <select name="movieGenre" asp-items="ViewBag.MovieGenre" class="form-select">
+                            <option value="">All Genres</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small text-muted fw-bold">Age Rating (max)</label>
+                        <select name="ageRestriction" class="form-select">
+                            <option value="">Any</option>
+                            <option value="0" selected="@((int?)ViewData["CurrentAge"] == 0)">0+</option>
+                            <option value="6" selected="@((int?)ViewData["CurrentAge"] == 6)">6+</option>
+                            <option value="12" selected="@((int?)ViewData["CurrentAge"] == 12)">12+</option>
+                            <option value="16" selected="@((int?)ViewData["CurrentAge"] == 16)">16+</option>
+                            <option value="18" selected="@((int?)ViewData["CurrentAge"] == 18)">18+</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small text-muted fw-bold">Date</label>
+                        <input type="date" name="filterDate" value="@ViewData["CurrentDate"]" class="form-control" />
+                    </div>
+                    <div class="col-md-1">
+                        <label class="form-label small text-muted fw-bold">Time (from)</label>
+                        <input type="time" name="filterTimeFrom" value="@ViewData["CurrentTime"]" class="form-control" />
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end gap-2">
+                        <button type="submit" class="btn btn-primary flex-grow-1" title="Apply Filters">
+                            <i class="bi bi-search"></i> Search
+                        </button>
+                        @if (Context.Request.QueryString.HasValue)
+                        {
+                            <a asp-action="Index" class="btn btn-outline-danger" title="Reset Filters">
+                                <i class="bi bi-x-lg"></i>
+                            </a>
+                        }
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4 mb-5">
+        @foreach (var movie in Model)
+        {
+            <div class="col">
+                <div class="card h-100 shadow-sm border-0 hover-effect">
+
+                    <div class="position-relative overflow-hidden" style="aspect-ratio: 2/3;">
+                        <span class="badge bg-danger position-absolute top-0 end-0 m-2 shadow" style="z-index: 2;">@movie.AgeRestriction+</span>
+
+                        <a asp-controller="Movies" asp-action="Details" asp-route-id="@movie.Id" class="d-block h-100">
+                            <img src="/images/@(movie.Id).jpg"
+                                 class="card-img-top w-100 h-100"
+                                 style="object-fit: cover;"
+                                 alt="@movie.Title"
+                                 asp-append-version="true"
+                                 onerror="this.onerror=null; this.src='/images/no-poster.jpg';">
+                        </a>
+                    </div>
+
+                    <div class="card-body d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="badge bg-info text-dark">@movie.Genre</span>
+                            <small class="text-muted"><i class="bi bi-clock"></i> @movie.Duration min</small>
+                        </div>
+
+                        <h5 class="card-title fw-bold text-truncate" title="@movie.Title">@movie.Title</h5>
+
+                        @{
+                            // 1. Беремо тільки майбутні сеанси
+                            var displaySessions = movie.Sessions.Where(s => s.StartTime >= DateTime.Now).AsEnumerable();
+
+                            // 2. Якщо вибрана дата - відсікаємо інші дні
+                            if (ViewData["CurrentDate"] != null && DateTime.TryParse(ViewData["CurrentDate"].ToString(), out var dateFilter))
+                            {
+                                displaySessions = displaySessions.Where(s => s.StartTime.Date == dateFilter.Date);
+                            }
+
+                            // 3. Якщо вибрано час - ВІДСІКАЄМО всі сеанси, що починаються РАНІШЕ цього часу
+                            if (ViewData["CurrentTime"] != null && TimeSpan.TryParse(ViewData["CurrentTime"].ToString(), out var timeFilter))
+                            {
+                                displaySessions = displaySessions.Where(s => s.StartTime.TimeOfDay >= timeFilter);
+                            }
+
+                            // Сортуємо та перетворюємо в список
+                            var finalSessions = displaySessions.OrderBy(s => s.StartTime).ToList();
+                        }
+
+                        @if (finalSessions.Any())
+                        {
+                            <div class="mt-2 mb-3">
+                                <small class="text-success fw-bold">
+                                    @(ViewData["CurrentDate"] != null && DateTime.TryParse(ViewData["CurrentDate"].ToString(), out var d) ? $"Sessions for {d:dd.MM}:" : "Upcoming sessions:")
+                                </small>
+                                <div class="d-flex gap-1 flex-wrap mt-1">
+                                    @foreach (var session in finalSessions.Take(3))
+                                    {
+                                        <span class="badge bg-light text-dark border">
+                                            @if (ViewData["CurrentDate"] == null)
+                                            {
+                                                @session.StartTime.ToString("dd.MM HH:mm")
+                                            }
+                                            else
+                                            {
+                                                @session.StartTime.ToString("HH:mm")
+                                            }
+                                        </span>
+                                    }
+                                </div>
+                            </div>
+                        }
+                        <div class="mt-auto pt-3">
+                            <a asp-controller="Movies" asp-action="Details" asp-route-id="@movie.Id" class="btn btn-dark w-100">
+                                Tickets & Details
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="alert alert-warning text-center mt-5 p-5" role="alert">
+            <h1 class="display-6">No movies found 😞</h1>
+            <p class="lead">Try adjusting your filters or search for something else.</p>
+            <a asp-action="Index" class="btn btn-outline-dark mt-3">Clear Filters</a>
+        </div>
+    }
+
+    @if (totalPages > 1)
+    {
+        <nav aria-label="Movies pagination" class="pb-5">
+            <ul class="pagination justify-content-center align-items-center gap-2">
+
+                <li class="page-item @(currentPage == 1 ? "disabled" : "")">
+                    <a class="page-link border-0 shadow-sm rounded-circle d-flex align-items-center justify-content-center fw-bold text-dark"
+                       asp-action="Index"
+                       asp-route-page="@(currentPage - 1)"
+                       asp-route-searchString="@ViewData["CurrentFilter"]"
+                       asp-route-movieGenre="@ViewData["CurrentGenre"]"
+                       asp-route-ageRestriction="@ViewData["CurrentAge"]"
+                       asp-route-filterDate="@ViewData["CurrentDate"]"
+                       asp-route-filterTimeFrom="@ViewData["CurrentTime"]"
+                       style="width: 45px; height: 45px; text-decoration: none; font-size: 18px;">
+                        &#10094;
+                    </a>
+                </li>
+
+                @for (int i = 1; i <= totalPages; i++)
+                {
+                    <li class="page-item @(i == currentPage ? "active" : "")">
+                        <a class="page-link border-0 shadow-sm rounded-circle d-flex align-items-center justify-content-center fw-bold"
+                           asp-action="Index"
+                           asp-route-page="@i"
+                           asp-route-searchString="@ViewData["CurrentFilter"]"
+                           asp-route-movieGenre="@ViewData["CurrentGenre"]"
+                           asp-route-ageRestriction="@ViewData["CurrentAge"]"
+                           asp-route-filterDate="@ViewData["CurrentDate"]"
+                           asp-route-filterTimeFrom="@ViewData["CurrentTime"]"
+                           style="width: 45px; height: 45px; text-decoration: none;">
+                            @i
+                        </a>
+                    </li>
+                }
+
+                <li class="page-item @(currentPage == totalPages ? "disabled" : "")">
+                    <a class="page-link border-0 shadow-sm rounded-circle d-flex align-items-center justify-content-center fw-bold text-dark"
+                       asp-action="Index"
+                       asp-route-page="@(currentPage + 1)"
+                       asp-route-searchString="@ViewData["CurrentFilter"]"
+                       asp-route-movieGenre="@ViewData["CurrentGenre"]"
+                       asp-route-ageRestriction="@ViewData["CurrentAge"]"
+                       asp-route-filterDate="@ViewData["CurrentDate"]"
+                       asp-route-filterTimeFrom="@ViewData["CurrentTime"]"
+                       style="width: 45px; height: 45px; text-decoration: none; font-size: 18px;">
+                        &#10095;
+                    </a>
+                </li>
+            </ul>
+        </nav>
+    }
+</div>
+
+<style>
+    /* Стилі пагінації (ідентичні іншим сторінкам) */
+    .pagination .page-link {
+        color: #333;
+        transition: all 0.2s ease;
+    }
+
+    .pagination .page-item.active .page-link {
+        background-color: #0d6efd;
+        color: white;
+        box-shadow: 0 4px 10px rgba(13, 110, 253, 0.3) !important;
+    }
+
+    .pagination .page-link:hover {
+        background-color: #e9ecef;
+        color: #0d6efd;
+        transform: translateY(-2px);
+    }
+
+    .pagination .page-item.disabled .page-link {
+        background-color: #f8f9fa;
+        color: #dee2e6;
+        pointer-events: none;
+    }
+
+    .hover-effect {
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+        .hover-effect:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.15) !important;
+        }
+
+
+</style>

@@ -1,0 +1,205 @@
+﻿@model IEnumerable<Cinema.Models.Session>
+
+@{
+    ViewData["Title"] = "Manage Sessions";
+    int currentPage = ViewBag.CurrentPage;
+    int totalPages = ViewBag.TotalPages;
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="fw-bold"><i class="bi bi-calendar-week me-2"></i>Manage Sessions</h2>
+        <a asp-action="Create" class="btn btn-success">
+            <i class="bi bi-plus-lg"></i> Add New Session
+        </a>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="bg-dark text-white">
+                        <tr>
+                            <th class="ps-4">Time</th>
+                            <th>Movie</th>
+                            <th>Price</th>
+                            <th>Sold / Total</th>
+                            <th class="text-end pe-4">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (!Model.Any())
+                        {
+                            <tr>
+                                <td colspan="5" class="text-center py-5 text-muted">
+                                    No sessions found.
+                                </td>
+                            </tr>
+                        }
+                        else
+                        {
+                            @foreach (var group in Model.GroupBy(s => s.StartTime.Date))
+                            {
+                                // Перевірка: чи ВСІ сеанси цього дня вже минули?
+                                bool isDayFinished = group.All(s => s.StartTime < DateTime.Now);
+
+                                <tr class="table-light border-bottom border-top border-2">
+                                    <td colspan="5" class="ps-4 py-3">
+                                        <div class="d-flex align-items-center gap-3">
+                                            <span class="fw-bold text-dark fs-5">
+                                                <i class="bi bi-calendar-event me-2 text-primary"></i>
+                                                @group.Key.ToString("dd MMMM (dddd)")
+                                            </span>
+
+                                            @if (isDayFinished)
+                                            {
+                                                <span class="badge bg-secondary opacity-75">
+                                                    <i class="bi bi-check-all me-1"></i> All sessions completed
+                                                </span>
+                                            }
+                                        </div>
+                                    </td>
+                                </tr>
+
+                                @foreach (var item in group)
+                                {
+                                    int soldCount = item.Tickets?.Count ?? 0;
+                                    string capacityClass = soldCount >= item.Capacity ? "text-danger fw-bold" : "text-success";
+
+                                    // Логіка для конкретного сеансу
+                                    bool isPast = item.StartTime < DateTime.Now;
+
+                                    // Стилі рядка (сірий якщо минув)
+                                    string rowClass = isPast ? "bg-light text-muted" : "";
+
+                                    // Стиль картинки (чорно-біла якщо минув)
+                                    string imgStyle = isPast ? "filter: grayscale(100%); opacity: 0.6;" : "";
+
+                                    <tr class="@rowClass">
+                                        <td class="ps-4">
+                                            <div class="fw-bold fs-5">@item.StartTime.ToString("HH:mm")</div>
+                                            @if (isPast)
+                                            {
+                                                <span class="badge bg-light text-secondary border mt-1" style="font-size: 0.7em;">Finished</span>
+                                            }
+                                        </td>
+                                        <td>
+                                            <div class="d-flex align-items-center gap-3">
+                                                <img src="/images/@(item.MovieId).jpg"
+                                                     class="rounded-circle border"
+                                                     style="width: 40px; height: 40px; object-fit: cover; @imgStyle"
+                                                     asp-append-version="true"
+                                                     onerror="this.src='/images/no-poster.jpg'" />
+
+                                                <span class="fw-bold">
+                                                    @item.Movie.Title
+                                                </span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <span class="fw-bold @(isPast ? "text-muted" : "text-primary")">
+                                                @item.Price.ToString("0") ₴
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <span class="badge @(isPast ? "bg-secondary text-white" : "bg-light text-dark border")">
+                                                <span class="@(isPast ? "" : capacityClass)">@soldCount</span> / @item.Capacity
+                                            </span>
+                                        </td>
+                                        <td class="text-end pe-4">
+                                            <a asp-action="Edit" asp-route-id="@item.Id"
+                                               class="btn btn-sm @(isPast ? "btn-outline-secondary" : "btn-outline-warning") me-1" title="Edit">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                            <a asp-action="Details" asp-route-id="@item.Id"
+                                               class="btn btn-sm @(isPast ? "btn-outline-secondary" : "btn-outline-info") me-1" title="View Hall Stats">
+                                                <i class="bi bi-grid-3x3"></i>
+                                            </a>
+                                            <a asp-action="Delete" asp-route-id="@item.Id"
+                                               class="btn btn-sm @(isPast ? "btn-outline-secondary" : "btn-outline-danger")" title="Delete">
+                                                <i class="bi bi-trash"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        @if (totalPages > 1)
+        {
+            <div class="card-footer bg-white border-top py-3">
+                <nav aria-label="Sessions pagination">
+                    <ul class="pagination justify-content-center align-items-center gap-2 m-0">
+                        <li class="page-item @(currentPage == 1 ? "disabled" : "")">
+                            <a class="page-link border-0 shadow-sm rounded-circle d-flex align-items-center justify-content-center fw-bold text-dark"
+                               asp-action="Index"
+                               asp-route-page="@(currentPage - 1)"
+                               style="width: 40px; height: 40px; text-decoration: none; font-size: 18px;">
+                                &#10094;
+                            </a>
+                        </li>
+
+                        @for (int i = 1; i <= totalPages; i++)
+                        {
+                            <li class="page-item @(i == currentPage ? "active" : "")">
+                                <a class="page-link border-0 shadow-sm rounded-circle d-flex align-items-center justify-content-center fw-bold"
+                                   asp-action="Index"
+                                   asp-route-page="@i"
+                                   style="width: 40px; height: 40px; text-decoration: none;">
+                                    @i
+                                </a>
+                            </li>
+                        }
+
+                        <li class="page-item @(currentPage == totalPages ? "disabled" : "")">
+                            <a class="page-link border-0 shadow-sm rounded-circle d-flex align-items-center justify-content-center fw-bold text-dark"
+                               asp-action="Index"
+                               asp-route-page="@(currentPage + 1)"
+                               style="width: 40px; height: 40px; text-decoration: none; font-size: 18px;">
+                                &#10095;
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        }
+    </div>
+</div>
+
+<style>
+    /* Стилі пагінації */
+    .pagination .page-link {
+        color: #333;
+        transition: all 0.2s ease;
+    }
+
+    .pagination .page-item.active .page-link {
+        background-color: #0d6efd;
+        color: white;
+        box-shadow: 0 4px 10px rgba(13, 110, 253, 0.3) !important;
+    }
+
+    .pagination .page-link:hover {
+        background-color: #e9ecef;
+        color: #0d6efd;
+        transform: translateY(-2px);
+    }
+
+    .pagination .page-item.disabled .page-link {
+        background-color: #f8f9fa;
+        color: #dee2e6;
+        pointer-events: none;
+    }
+
+    .table > :not(caption) > * > * {
+        padding: 1rem 0.5rem;
+    }
+
+    .table-light {
+        background-color: #f8f9fa !important;
+    }
+</style>

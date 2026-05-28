@@ -1,0 +1,47 @@
+﻿@model Cinema.Models.Movie
+
+@{
+    ViewData["Title"] = "Delete Movie";
+}
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card border-danger shadow">
+                <div class="card-header bg-danger text-white">
+                    <h4 class="mb-0"><i class="bi bi-trash3"></i> Delete Confirmation</h4>
+                </div>
+                <div class="card-body text-center">
+
+                    <div asp-validation-summary="ModelOnly" class="alert alert-warning text-start"></div>
+
+                    <h5 class="card-title text-muted mb-4">Are you sure you want to delete this movie?</h5>
+
+                    <div class="d-flex align-items-center justify-content-center mb-4">
+                        <img src="/images/@(Model.Id).jpg"
+                             class="rounded shadow-sm me-3"
+                             style="width: 100px; height: 150px; object-fit: cover;"
+                             onerror="this.src='/images/no-poster.jpg'" />
+                        <div class="text-start">
+                            <h3 class="fw-bold">@Model.Title</h3>
+                            <p class="mb-1 text-muted">@Model.Genre</p>
+                            <span class="badge bg-secondary">@Model.Duration min</span>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-light border small">
+                        This action cannot be undone. The poster image will also be deleted from the server.
+                    </div>
+
+                    <form asp-action="Delete">
+                        <input type="hidden" asp-for="Id" />
+                        <div class="d-flex justify-content-center gap-3 mt-4">
+                            <a asp-action="Index" class="btn btn-secondary px-4">Cancel</a>
+                            <button type="submit" class="btn btn-danger px-4">Delete Movie</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

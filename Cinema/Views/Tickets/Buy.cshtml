@@ -1,0 +1,429 @@
+﻿@model Cinema.Models.Session
+@using System.Globalization
+
+@{
+    ViewData["Title"] = "Book Tickets";
+
+    var occupiedSeats = Model.Tickets.Select(t => t.SeatNumber).ToHashSet();
+    int userBoughtCount = ViewBag.UserTicketsCount ?? 0;
+
+    int seatsPerRow = 10;
+    int totalSeats = 50;
+    int totalRows = (int)Math.Ceiling((double)totalSeats / seatsPerRow);
+}
+
+<div id="custom-alert" class="custom-alert-box alert alert-danger shadow-lg align-items-center" role="alert">
+    <div class="d-flex align-items-center">
+        <i class="bi bi-exclamation-circle-fill me-2 fs-4"></i>
+        <div>
+            <strong>Limit Reached!</strong> <span id="alert-text">You can't select more tickets.</span>
+        </div>
+    </div>
+    <button type="button" class="btn-close ms-3" id="close-alert-btn"></button>
+</div>
+
+<div class="container mt-5 d-flex flex-column align-items-center">
+
+    <div class="text-center mb-5">
+        <h2 class="fw-bold">@Model.Movie.Title</h2>
+        <p class="text-muted fs-5">
+            @Model.StartTime.ToString("dd MMMM, HH:mm") | Hall 1
+        </p>
+
+        <div class="mb-3">
+            <span class="badge bg-primary fs-5 px-4 py-2 shadow-sm">
+                Price: @Model.Price.ToString("0.##") UAH
+            </span>
+        </div>
+
+        @if (userBoughtCount > 0)
+        {
+            <div class="d-flex justify-content-center">
+                <div class="alert alert-warning d-flex align-items-center px-4 py-2 shadow-sm border-warning" role="alert" style="max-width: fit-content;">
+                    <i class="bi bi-info-circle-fill me-2 fs-5 text-warning-emphasis"></i>
+                    <span class="fw-bold text-warning-emphasis">
+                        You already have @userBoughtCount tickets (Max 10)
+                    </span>
+                </div>
+            </div>
+        }
+    </div>
+
+    <div class="booking-wrapper">
+
+        <div class="screen-container">
+            <div class="screen">S C R E E N</div>
+            <div class="screen-glow"></div>
+        </div>
+
+        <form asp-action="Buy" method="post" id="bookingForm">
+            <input type="hidden" name="sessionId" value="@Model.Id" />
+
+            <div class="hall-layout d-flex flex-column align-items-center gap-3">
+                @for (int row = 0; row < totalRows; row++)
+                {
+                    <div class="d-flex align-items-center justify-content-center">
+                        <span class="row-label me-3">Row @(row + 1)</span>
+
+                        <div class="d-flex gap-3">
+                            @for (int col = 1; col <= seatsPerRow; col++)
+                            {
+                                int seatNum = (row * seatsPerRow) + col;
+                                if (seatNum > totalSeats) break;
+
+                                bool isOccupied = occupiedSeats.Contains(seatNum);
+
+                                <div class="seat-item">
+                                    @if (isOccupied)
+                                    {
+                                        <div class="seat occupied">@seatNum</div>
+                                    }
+                                    else
+                                    {
+                                        <input type="checkbox"
+                                               name="selectedSeats"
+                                               value="@seatNum"
+                                               id="seat-@seatNum"
+                                               class="seat-checkbox"
+                                               data-row="@(row + 1)"
+                                               data-num="@seatNum" />
+
+                                        <label for="seat-@seatNum" class="seat available">@seatNum</label>
+                                    }
+                                </div>
+                            }
+                        </div>
+
+                        <span class="row-label ms-3">Row @(row + 1)</span>
+                    </div>
+                }
+            </div>
+
+            <div class="d-flex justify-content-center gap-4 mt-5">
+                <div class="d-flex align-items-center gap-2"><div class="legend-box available"></div> Free</div>
+                <div class="d-flex align-items-center gap-2"><div class="legend-box selected"></div> Selected</div>
+                <div class="d-flex align-items-center gap-2"><div class="legend-box occupied"></div> Taken</div>
+            </div>
+
+            <hr class="my-5" />
+
+            <div class="card shadow-sm border bg-light w-100">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0"><i class="bi bi-cart3 me-2"></i> Your Selection</h5>
+                </div>
+                <div class="card-body p-0">
+
+                    <div id="cart-items" class="d-flex flex-column">
+                        <div class="text-muted text-center py-5" id="empty-cart-msg">
+                            <i class="bi bi-ticket-perforated fs-1 opacity-25"></i>
+                            <p class="mt-2">Please select seats on the map above</p>
+                        </div>
+                    </div>
+
+                    <div class="p-4 bg-white border-top d-flex justify-content-between align-items-center">
+                        <div>
+                            <div class="text-muted small">Total tickets: <span id="count-display" class="fw-bold text-dark">0</span></div>
+                            <div class="fs-3 fw-bold text-success"><span id="total-display">0</span> UAH</div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-lg px-5 shadow" id="bookBtn" disabled>
+                            Confirm Booking
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </form>
+    </div>
+</div>
+
+<style>
+    /* --- ALERT STYLES --- */
+    .custom-alert-box {
+        display: none;
+        position: fixed;
+        top: 30px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 9999;
+        min-width: 350px;
+        justify-content: space-between; /* Розсовує текст і кнопку */
+        box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        animation: slideDown 0.3s ease-out;
+    }
+
+    @@keyframes slideDown {
+        from {
+            top: -100px;
+            opacity: 0;
+        }
+
+        to {
+            top: 30px;
+            opacity: 1;
+        }
+    }
+
+    .booking-wrapper {
+        width: 100%;
+        max-width: 900px;
+    }
+
+    /* --- SCREEN --- */
+    .screen-container {
+        perspective: 1000px;
+        margin-bottom: 120px;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 100%;
+    }
+
+    .screen {
+        width: 100%;
+        height: 50px;
+        background: #bdc3c7;
+        transform: rotateX(-30deg) scale(0.95);
+        box-shadow: 0 40px 60px rgba(0,0,0,0.3);
+        border-radius: 12px;
+        color: #7f8c8d;
+        font-weight: bold;
+        letter-spacing: 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+    }
+
+    .screen-glow {
+        width: 80%;
+        height: 40px;
+        background: rgba(255,255,255,0.4);
+        filter: blur(40px);
+        transform: translateY(-25px);
+    }
+
+    /* --- CHAIR STYLES --- */
+    .seat-checkbox {
+        display: none;
+    }
+
+    .seat {
+        width: 50px;
+        height: 50px;
+        background-color: #343a40;
+        color: white;
+        font-weight: bold;
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.2s;
+        position: relative;
+        /* Форма крісла */
+        border-radius: 10px 10px 4px 4px; /* Закруглений верх */
+        box-shadow: 0 4px 0 rgba(0,0,0,0.2); /* Ефект товщини знизу */
+        margin-bottom: 4px; /* Місце для тіні */
+    }
+
+        /* Підлокітники (Armrests) */
+        .seat::before, .seat::after {
+            content: '';
+            position: absolute;
+            bottom: 2px;
+            width: 6px;
+            height: 20px;
+            background-color: inherit; /* Такий же колір як у крісла */
+            border-radius: 4px;
+            filter: brightness(0.85); /* Трохи темніше */
+        }
+
+        .seat::before {
+            left: -4px;
+        }
+
+        .seat::after {
+            right: -4px;
+        }
+
+        /* HOVER EFFECT */
+        .seat.available:hover {
+            background-color: #57606f;
+            transform: translateY(-2px);
+            z-index: 5;
+        }
+
+    /* SELECTED STATE */
+    .seat-checkbox:checked + .seat {
+        background-color: #0d6efd;
+        box-shadow: 0 4px 0 #0a58ca, 0 0 15px rgba(13, 110, 253, 0.4);
+        transform: translateY(-2px);
+    }
+
+    /* OCCUPIED STATE (Виправлено колір) */
+    .seat.occupied {
+        background-color: #c0392b; /* Глибокий червоний, без прозорості */
+        color: #ecf0f1;
+        cursor: not-allowed;
+        box-shadow: none; /* "Вдавлене" або плоске */
+        opacity: 1; /* Прибираємо прозорість */
+    }
+
+    .row-label {
+        font-weight: bold;
+        color: #adb5bd;
+        width: 60px;
+        text-align: center;
+        text-transform: uppercase;
+        font-size: 14px;
+    }
+
+    /* LEGEND BOXES */
+    .legend-box {
+        width: 25px;
+        height: 25px;
+        border-radius: 4px;
+    }
+
+        .legend-box.available {
+            background-color: #343a40;
+        }
+
+        .legend-box.selected {
+            background-color: #0d6efd;
+        }
+
+        .legend-box.occupied {
+            background-color: #c0392b;
+        }
+
+    /* CART ITEM ANIMATION */
+    .cart-ticket-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 15px 25px;
+        border-bottom: 1px solid #eee;
+        background-color: #fff;
+        animation: slideIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+        .cart-ticket-row:last-child {
+            border-bottom: none;
+        }
+
+    @@keyframes slideIn {
+        from {
+            opacity: 0;
+            transform: translateY(-20px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+</style>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const checkboxes = document.querySelectorAll(".seat-checkbox");
+        const cartContainer = document.getElementById("cart-items");
+        const emptyMsg = document.getElementById("empty-cart-msg");
+        const countDisplay = document.getElementById("count-display");
+        const totalDisplay = document.getElementById("total-display");
+        const bookBtn = document.getElementById("bookBtn");
+
+        const alertBox = document.getElementById('custom-alert');
+        const alertText = document.getElementById('alert-text');
+        const closeAlertBtn = document.getElementById('close-alert-btn');
+
+        const ticketPrice = @Model.Price.ToString("0.##", CultureInfo.InvariantCulture);
+        const userBoughtAlready = @userBoughtCount;
+        const maxTickets = 10;
+
+        let hideTimeout;
+
+        // Масив для зберігання порядку натискання (Stack)
+        let selectionStack = [];
+
+        // --- ALERT FUNCTIONS ---
+        function showAlert(message) {
+            alertText.innerText = message;
+            alertBox.style.display = 'flex';
+            if (hideTimeout) clearTimeout(hideTimeout);
+            hideTimeout = setTimeout(() => { alertBox.style.display = 'none'; }, 4000);
+        }
+
+        closeAlertBtn.addEventListener('click', function() {
+            alertBox.style.display = 'none';
+        });
+
+        // --- CART LOGIC ---
+        function updateCart() {
+            // Очищаємо HTML
+            cartContainer.innerHTML = '';
+            const currentCount = selectionStack.length;
+
+            if (currentCount === 0) {
+                cartContainer.appendChild(emptyMsg);
+                bookBtn.disabled = true;
+                countDisplay.innerText = "0";
+                totalDisplay.innerText = "0";
+                return;
+            }
+
+            // Рендеримо квитки у тому порядку, в якому вони у масиві (FIFO)
+            selectionStack.forEach(seatObj => {
+                const ticketRow = document.createElement("div");
+                ticketRow.className = "cart-ticket-row";
+                ticketRow.innerHTML = `
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="bg-light rounded p-2 text-center border" style="width: 50px;">
+                            <i class="bi bi-ticket-perforated-fill text-primary fs-4"></i>
+                        </div>
+                        <div>
+                            <div class="fw-bold text-dark fs-5">Seat #${seatObj.num}</div>
+                            <div class="text-muted small text-uppercase">Row ${seatObj.row} • Standard Ticket</div>
+                        </div>
+                    </div>
+                    <div class="text-end">
+                        <div class="fw-bold text-primary fs-5">${ticketPrice} ₴</div>
+                    </div>
+                `;
+                cartContainer.appendChild(ticketRow);
+            });
+
+            countDisplay.innerText = currentCount;
+            totalDisplay.innerText = (currentCount * ticketPrice).toFixed(2);
+            bookBtn.disabled = false;
+        }
+
+        // --- EVENT LISTENER ---
+        checkboxes.forEach(cb => {
+            cb.addEventListener("change", function() {
+                const seatNum = this.getAttribute("data-num");
+                const rowNum = this.getAttribute("data-row");
+
+                if (this.checked) {
+                    // Перевірка ліміту перед додаванням
+                    if ((userBoughtAlready + selectionStack.length) >= maxTickets) {
+                        this.checked = false; // Скасовуємо галочку
+                        showAlert(`Limit reached! Max allowed is ${maxTickets} tickets.`);
+                        return;
+                    }
+
+                    // Додаємо в кінець масиву (порядок кліку)
+                    selectionStack.push({ num: seatNum, row: rowNum });
+                } else {
+                    // Якщо зняли галочку - видаляємо з масиву
+                    selectionStack = selectionStack.filter(item => item.num !== seatNum);
+                }
+
+                updateCart();
+            });
+        });
+    });
+</script>

@@ -1,0 +1,112 @@
+﻿@model Cinema.Models.Movie
+
+@{
+    ViewData["Title"] = "Edit Movie";
+}
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card shadow border-0">
+                <div class="card-header bg-warning text-dark text-center">
+                    <h4 class="mb-0"><i class="bi bi-pencil-square"></i> Edit Movie</h4>
+                </div>
+                <div class="card-body p-4">
+                    <form asp-action="Edit" enctype="multipart/form-data">
+                        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                        <input type="hidden" asp-for="Id" />
+
+                        <div class="text-center mb-4">
+                            <label class="form-label fw-bold text-muted">Poster</label>
+                            <div class="mb-3">
+                                <img id="imagePreview" src="/images/@(Model.Id).jpg"
+                                     class="img-fluid rounded shadow"
+                                     style="max-height: 400px; object-fit: cover;"
+                                     onerror="this.src='/images/no-poster.jpg'" />
+                            </div>
+
+                            <label class="btn btn-outline-warning w-100">
+                                <i class="bi bi-arrow-repeat"></i> Change Poster
+                                <input type="file" name="uploadImage" class="d-none" accept=".jpg" onchange="previewFile(this)" />
+                            </label>
+                        </div>
+
+                        <div class="form-floating mb-3">
+                            <input asp-for="Title" class="form-control" placeholder="Title" />
+                            <label asp-for="Title">Movie Title</label>
+                            <span asp-validation-for="Title" class="text-danger"></span>
+                        </div>
+
+                        <div class="form-floating mb-3">
+                            <input asp-for="Genre" class="form-control" placeholder="Genre" />
+                            <label asp-for="Genre">Genre</label>
+                            <span asp-validation-for="Genre" class="text-danger"></span>
+                        </div>
+
+                        <div class="form-floating mb-3">
+                            <input asp-for="Duration" class="form-control" placeholder="Duration" />
+                            <label asp-for="Duration">Duration (min)</label>
+                            <span asp-validation-for="Duration" class="text-danger"></span>
+                        </div>
+
+                        <div class="form-floating mb-3">
+                            <input asp-for="AgeRestriction" class="form-control" placeholder="Age" />
+                            <label asp-for="AgeRestriction">Age Limit</label>
+                            <span asp-validation-for="AgeRestriction" class="text-danger"></span>
+                        </div>
+
+                        <div class="form-floating mb-3">
+                            <input asp-for="Country" class="form-control" placeholder="Country" />
+                            <label asp-for="Country">Country</label>
+                            <span asp-validation-for="Country" class="text-danger"></span>
+                        </div>
+
+                        <div class="form-floating mb-3">
+                            <input asp-for="Director" class="form-control" placeholder="Director" />
+                            <label asp-for="Director">Director</label>
+                            <span asp-validation-for="Director" class="text-danger"></span>
+                        </div>
+
+                        <div class="form-floating mb-3">
+                            <input asp-for="Screenplay" class="form-control" placeholder="Screenplay" />
+                            <label asp-for="Screenplay">Screenplay</label>
+                            <span asp-validation-for="Screenplay" class="text-danger"></span>
+                        </div>
+
+                        <div class="form-floating mb-3">
+                            <input asp-for="Cast" class="form-control" placeholder="Cast" />
+                            <label asp-for="Cast">Cast (Starring)</label>
+                            <span asp-validation-for="Cast" class="text-danger"></span>
+                        </div>
+                        <div class="form-floating mb-3">
+                            <input asp-for="TrailerUrl" class="form-control" placeholder="YouTube Link" />
+                            <label asp-for="TrailerUrl">YouTube Trailer Link</label>
+                            <span asp-validation-for="TrailerUrl" class="text-danger"></span>
+                        </div>
+
+                        <div class="form-floating mb-4">
+                            <textarea asp-for="Description" class="form-control" placeholder="Desc" style="height: 120px"></textarea>
+                            <label asp-for="Description">Description</label>
+                            <span asp-validation-for="Description" class="text-danger"></span>
+                        </div>
+
+                        <div class="d-grid gap-2">
+                            <button type="submit" class="btn btn-warning btn-lg">Save Changes</button>
+                            <a asp-action="Index" class="btn btn-light">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function previewFile(input) {
+        var preview = document.getElementById('imagePreview');
+        var file = input.files[0];
+        var reader = new FileReader();
+        reader.onloadend = function () { preview.src = reader.result; }
+        if (file) { reader.readAsDataURL(file); }
+    }
+</script>

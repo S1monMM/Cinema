@@ -1,0 +1,54 @@
+﻿@using Cinema.Models
+@inject SignInManager<ApplicationUser> SignInManager
+@{
+    var hasExternalLogins = (await SignInManager.GetExternalAuthenticationSchemesAsync()).Any();
+}
+
+<div class="nav flex-column nav-pills gap-1" id="v-pills-tab" role="tablist" aria-orientation="vertical">
+
+    <a class="nav-link @ManageNavPages.IndexNavClass(ViewContext) d-flex align-items-center" id="profile" asp-page="./Index">
+        <i class="bi bi-person-circle me-2"></i> Profile
+    </a>
+
+    <a class="nav-link @ManageNavPages.EmailNavClass(ViewContext) d-flex align-items-center" id="email" asp-page="./Email">
+        <i class="bi bi-envelope me-2"></i> Email
+    </a>
+
+    <a class="nav-link @ManageNavPages.ChangePasswordNavClass(ViewContext) d-flex align-items-center" id="change-password" asp-page="./ChangePassword">
+        <i class="bi bi-key me-2"></i> Password
+    </a>
+
+    @if (hasExternalLogins)
+    {
+        <a class="nav-link @ManageNavPages.ExternalLoginsNavClass(ViewContext) d-flex align-items-center" id="external-login" asp-page="./ExternalLogins">
+            <i class="bi bi-box-arrow-in-right me-2"></i> External logins
+        </a>
+    }
+
+    <a class="nav-link @ManageNavPages.TwoFactorAuthenticationNavClass(ViewContext) d-flex align-items-center" id="two-factor" asp-page="./TwoFactorAuthentication">
+        <i class="bi bi-shield-lock me-2"></i> 2FA Auth
+    </a>
+
+    <a class="nav-link @ManageNavPages.PersonalDataNavClass(ViewContext) d-flex align-items-center" id="personal-data" asp-page="./PersonalData">
+        <i class="bi bi-file-earmark-person me-2"></i> Personal data
+    </a>
+</div>
+
+<style>
+    .nav-pills .nav-link {
+        color: #495057;
+        font-weight: 500;
+        transition: all 0.2s;
+    }
+
+        .nav-pills .nav-link:hover {
+            background-color: #e9ecef;
+            color: #000;
+        }
+
+        .nav-pills .nav-link.active {
+            background-color: #0d6efd; /* Primary Color */
+            color: white;
+            box-shadow: 0 4px 6px rgba(13, 110, 253, 0.3);
+        }
+</style>
